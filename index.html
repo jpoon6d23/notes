@@ -43,8 +43,15 @@ button.status:active{transform:none}
 .status[data-s="offline"] .dot,.status[data-s="local"] .dot{background:var(--warn)}
 .status[data-s="error"] .dot{background:var(--bad)}
 .tools{display:flex;align-items:center;gap:6px;flex:none}
-body[data-tab="todo"] .notes-only{display:none!important}
-body[data-tab="notes"] .todo-only{display:none!important}
+body:not([data-tab="notes"]) .notes-only{display:none!important}
+body:not([data-tab="todo"]) .todo-only{display:none!important}
+body:not([data-tab="diary"]) .diary-only{display:none!important}
+@media (max-width:420px){
+  header{gap:6px;padding:10px 12px}
+  .tabs button{padding:6px 10px}
+  .tools{gap:4px}
+  button.icon{padding:7px 7px}
+}
 
 button{font:inherit;font-size:14px;color:var(--text);background:var(--panel);border:1px solid var(--line);
   border-radius:10px;padding:8px 13px;cursor:pointer;-webkit-tap-highlight-color:transparent;flex:none}
@@ -191,6 +198,30 @@ button:disabled:active{transform:none}
   .add input{padding:7px 8px}
 }
 
+/* ---------- diary ---------- */
+#diaryView{display:block;padding:18px max(18px, calc((100% - 820px) / 2)) 35vh}
+.dentry{display:flex;flex-direction:column;margin-bottom:26px}
+.dhead{position:relative;display:flex;align-items:center;gap:10px;margin:0 -12px;padding:5px 12px;border-radius:8px;background:var(--accent-band)}
+.dhead::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--accent)}
+.ddate{font-size:20px;font-weight:650;letter-spacing:.01em}
+.dtime{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dhead .x{margin-left:auto}
+.fine .dentry:hover .x{opacity:1}
+.dentry.flash .dhead{animation:flash 1.5s ease-out}
+.dbody{display:block;width:100%;margin:6px 0 0;padding:0;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:var(--text);
+  font:inherit;font-size:17px;line-height:1.7;caret-color:var(--accent);min-height:1.7em}
+.dbody::placeholder{color:var(--faint)}
+.dempty{margin:0;padding-top:8px;font-size:16px;line-height:1.7;color:var(--faint)}
+.toccard .dyear{font-size:12px;letter-spacing:.12em;color:var(--faint);padding:8px 10px 2px}
+.toccard .dyear:first-child{padding-top:2px}
+.toc-i .t2{color:var(--faint);font-weight:400;margin-left:6px;font-variant-numeric:tabular-nums}
+@media (min-width:760px){
+  body.has-dtoc[data-tab="diary"] #dCard{display:block}
+  body.has-dtoc[data-tab="diary"] #diaryView{margin-right:250px}
+}
+@media (min-width:1420px){ body.has-dtoc[data-tab="diary"] #diaryView{margin-right:0} }
+@media (prefers-reduced-motion:reduce){ .dentry.flash .dhead{animation:none} }
+
 /* ---------- voice note ---------- */
 #micBtn.rec{color:var(--bad);border-color:rgba(239,107,107,.5);background:rgba(239,107,107,.1)}
 .vpanel{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:var(--vb, 0px);width:min(720px, 100%);
@@ -249,14 +280,19 @@ button:disabled:active{transform:none}
   <div class="tabs" role="tablist" aria-label="分頁">
     <button id="tabNotes" role="tab" type="button" aria-selected="true">筆記</button>
     <button id="tabTodo" role="tab" type="button" aria-selected="false">待辦</button>
+    <button id="tabDiary" role="tab" type="button" aria-selected="false">日記</button>
   </div>
   <button class="status notes-only" id="status" type="button" data-s="loading" title="同步設定"><i class="dot"></i><span id="statusText">載入中…</span></button>
   <button class="status todo-only" id="tstatus" type="button" data-s="loading" title="同步設定"><i class="dot"></i><span id="tstatusText">載入中…</span></button>
+  <button class="status diary-only" id="dstatus" type="button" data-s="loading" title="同步設定"><i class="dot"></i><span id="dstatusText">載入中…</span></button>
   <div class="tools notes-only">
     <button id="undoBtn" class="icon" type="button" aria-label="還原（Ctrl+Z）" title="還原（Ctrl+Z）" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button id="redoBtn" class="icon" type="button" aria-label="重做（Ctrl+Y）" title="重做（Ctrl+Y）" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     <button id="hBtn" class="icon wl" type="button" aria-label="標題" title="標題"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></svg><span class="lbl">標題</span></button>
     <button id="micBtn" class="icon wl" type="button" aria-label="錄音做筆記" title="錄音，講完加去筆記最底"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lbl">錄音</span></button>
+  </div>
+  <div class="tools diary-only">
+    <button id="dNew" class="primary" type="button">＋ 寫日記</button>
   </div>
 </header>
 <div class="banner" id="banner">
@@ -268,6 +304,7 @@ button:disabled:active{transform:none}
   </div>
 </div>
 <nav class="tocbar notes-only" id="tocBar" aria-label="標題" hidden></nav>
+<nav class="tocbar diary-only" id="dBar" aria-label="日記日子" hidden></nav>
 </div>
 
 <main id="notesView">
@@ -330,6 +367,12 @@ button:disabled:active{transform:none}
     </div>
   </div>
 </section>
+
+<section id="diaryView" hidden>
+  <div id="dList"></div>
+  <p class="dempty" id="dEmpty">未有日記。撳上面「＋ 寫日記」，會記低而家嘅年月日同時間，跟住喺下面寫。</p>
+</section>
+<aside class="toccard" id="dCard" aria-label="日記日子"><ul id="dToc"></ul></aside>
 
 <div class="modal" id="setModal" hidden>
   <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="setTitle">
@@ -918,7 +961,7 @@ button:disabled:active{transform:none}
   window.addEventListener("scroll", function(){
     if (spyQueued) return;
     spyQueued = true;
-    requestAnimationFrame(function(){ spyQueued = false; spy(); });
+    requestAnimationFrame(function(){ spyQueued = false; spy(); dSpy(); });
   }, { passive:true });
   function jumpTo(h){
     var d = ed.children[h.i];
@@ -1560,6 +1603,294 @@ button:disabled:active{transform:none}
   });
 
   /* =====================================================================
+     日記 — diary.json: one entry per moment you start writing, merged entry by entry
+     ===================================================================== */
+  var DCACHE = "hk-diary-cache-v1";
+  var diaryView = $("diaryView"), dList = $("dList"), dEmpty = $("dEmpty"), dToc = $("dToc"), dBar = $("dBar"), dCard = $("dCard");
+  var dstatusEl = $("dstatus"), dstatusText = $("dstatusText");
+  var entries = {}, dBaseSha = null, dVer = 0, dSavedVer = 0, dSaving = false, dShas = [], dTimer = null, dRetry = 2000;
+  var dErr = "", dOffline = false, dLoaded = false, dEls = {}, dTyping = {}, dEditStart = {}, dActive = -2, dTocSig = null;
+  function dNorm(id, d){
+    var e = { id:id, createdAt:+d.createdAt || Date.now(), text:String(d.text || ""), updatedAt:+d.updatedAt || +d.createdAt || 0 };
+    if (d.deleted) e.deleted = true;
+    return e;
+  }
+  function dParse(text){
+    var out = {};
+    try {
+      var j = JSON.parse(text || "{}"), src = (j && j.entries) || {};
+      Object.keys(src).forEach(function(id){ if (src[id] && typeof src[id] === "object" && /^[\w-]{1,40}$/.test(id)) out[id] = dNorm(id, src[id]); });
+    } catch(e){}
+    return out;
+  }
+  function dPayload(){
+    var cut = Date.now() - 30 * DAY, out = {};
+    Object.keys(entries).sort().forEach(function(id){
+      var e = entries[id];
+      if (e.deleted && e.updatedAt < cut) { delete entries[id]; return; }
+      var o = { createdAt:e.createdAt, text:e.text, updatedAt:e.updatedAt };
+      if (e.deleted) o.deleted = true;
+      out[id] = o;
+    });
+    return JSON.stringify({ v:1, entries:out }, null, 1);
+  }
+  (function(){
+    var c = readJSON(DCACHE);
+    if (c && c.entries) {
+      Object.keys(c.entries).forEach(function(id){ entries[id] = dNorm(id, c.entries[id]); });
+      dBaseSha = c.baseSha || null;
+      if (c.dirty) dVer = 1;
+    }
+  })();
+  function dDirty(){ return dVer !== dSavedVer; }
+  function dWriteCache(){ writeJSON(DCACHE, { entries:entries, baseSha:dBaseSha, dirty:dDirty() }); }
+  function dcacheSoon(){ clearTimeout(dcacheSoon._t); dcacheSoon._t = setTimeout(dWriteCache, 300); }
+  function dStatus(){
+    var s, msg = "";
+    if (dErr) { s = "error"; msg = dErr; }
+    else if (!synced()) s = "local";
+    else if (dOffline && dDirty()) s = "offline";
+    else if (dSaving || dDirty() || Object.keys(dTyping).length) s = "saving";
+    else if (!dLoaded) s = dOffline ? "offline" : "loading";
+    else s = "saved";
+    dstatusEl.dataset.s = s;
+    dstatusText.textContent = msg || (s === "offline" ? "連唔到 · 照寫，連返會自動存" : LABELS[s]);
+  }
+  function dTouch(id){
+    if (entries[id]) entries[id].updatedAt = Date.now();
+    dVer++; dcacheSoon(); dSaveSoon(); dStatus();
+  }
+  function dFlushTyping(){
+    Object.keys(dTyping).forEach(function(id){ clearTimeout(dTyping[id]); delete dTyping[id]; if (entries[id] && !entries[id].deleted) dTouch(id); });
+  }
+  function dSaveSoon(ms){ clearTimeout(dTimer); dTimer = setTimeout(dSave, ms == null ? 1200 : ms); }
+  function dNetErr(e){
+    var lbl = errLabel(e);
+    if (lbl) dErr = lbl;
+    else { dOffline = true; dRetry = Math.min(dRetry * 2, 60000); }
+  }
+  function dMerge(remote){
+    var ahead = false;
+    Object.keys(remote).forEach(function(id){
+      var r = remote[id], l = entries[id];
+      if (!l || r.updatedAt > l.updatedAt) entries[id] = r;
+      else if (l.updatedAt > r.updatedAt) ahead = true;
+    });
+    Object.keys(entries).forEach(function(id){ if (!remote[id]) ahead = true; });
+    return ahead;
+  }
+  function dPull(){
+    if (!synced()) return Promise.resolve();
+    return getFile("diary.json").then(function(r){
+      dLoaded = true; dOffline = false; dErr = "";
+      if (!r.exists) { dBaseSha = null; if (Object.keys(entries).length && !dDirty()) dVer++; }
+      else if (r.sha !== dBaseSha && dShas.indexOf(r.sha) < 0) {
+        var ahead = dMerge(dParse(r.text));
+        dBaseSha = r.sha;
+        if (ahead) { if (!dDirty()) dVer++; } else dSavedVer = dVer;
+        renderDiary();
+      }
+      dcacheSoon(); dStatus();
+      if (dDirty()) dSaveSoon(300);
+    }, function(e){ dNetErr(e); dStatus(); });
+  }
+  function dSave(){
+    if (!synced() || dSaving || !dDirty()) return;
+    var v = dVer, body = dPayload();
+    if (byteSize(body) > 950 * 1024) { dErr = "日記太大（上限約 1 MB）"; dStatus(); return; }
+    dSaving = true; dStatus();
+    putFile("diary.json", body, dBaseSha, "diary · " + DEVICE).then(function(sha){
+      dBaseSha = sha; remember(dShas, sha); dSavedVer = v; dOffline = false; dErr = ""; dRetry = 2000; dLoaded = true;
+    }, function(e){
+      if (e && e.code === "conflict") { dSaving = false; return dPull(); }
+      dNetErr(e);
+    }).then(function(){
+      dSaving = false; dcacheSoon(); dStatus();
+      if (dDirty() && !dErr) dSaveSoon(dOffline ? dRetry : 300);
+    });
+  }
+
+  function dDate(ts){ var d = new Date(ts); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WD[d.getDay()] + "）"; }
+  function dTime(ts){ var d = new Date(ts); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  function dLive(){
+    return Object.keys(entries).map(function(k){ return entries[k]; })
+      .filter(function(e){ return !e.deleted; })
+      .sort(function(a, b){ return a.createdAt - b.createdAt; });
+  }
+  function fitTa(ta){ ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
+  function makeEntry(id){
+    var art = document.createElement("article");
+    art.className = "dentry"; art.dataset.id = id;
+    var head = document.createElement("div"); head.className = "dhead";
+    var dd = document.createElement("span"); dd.className = "ddate";
+    var dt = document.createElement("span"); dt.className = "dtime";
+    var x = document.createElement("button");
+    x.type = "button"; x.className = "x"; x.innerHTML = XICON; x.title = "刪除呢篇"; x.setAttribute("aria-label", "刪除呢篇");
+    head.appendChild(dd); head.appendChild(dt); head.appendChild(x);
+    var ta = document.createElement("textarea");
+    ta.className = "dbody"; ta.rows = 1; ta.placeholder = "寫低…"; ta.spellcheck = false; ta.setAttribute("aria-label", "日記內容");
+    art.appendChild(head); art.appendChild(ta);
+    return art;
+  }
+  function renderDiary(){
+    if (tab !== "diary") return;
+    var list = dLive(), seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i], fresh = !dEls[e.id];
+      seen[e.id] = 1;
+      var el = dEls[e.id] || (dEls[e.id] = makeEntry(e.id));
+      el.querySelector(".ddate").textContent = dDate(e.createdAt);
+      el.querySelector(".dtime").textContent = dTime(e.createdAt);
+      var ta = el.querySelector(".dbody"), changed = false;
+      if (document.activeElement !== ta && ta.value !== e.text) { ta.value = e.text; changed = true; }
+      if (dList.children[i] !== el) dList.insertBefore(el, dList.children[i] || null);
+      if ((fresh || changed) && document.activeElement !== ta) fitTa(ta);
+    }
+    Object.keys(dEls).forEach(function(id){
+      if (seen[id]) return;
+      var el = dEls[id];
+      if (el.parentNode) el.parentNode.removeChild(el);
+      delete dEls[id];
+    });
+    dEmpty.hidden = list.length > 0;
+    renderDToc(list);
+    dSpy();
+  }
+  function dTocButton(e, label, withTime){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "toc-i"; b.dataset.id = e.id; b.textContent = label;
+    if (withTime) { var s = document.createElement("span"); s.className = "t2"; s.textContent = dTime(e.createdAt); b.appendChild(s); }
+    return b;
+  }
+  function renderDToc(list){
+    var sig = list.map(function(e){ return e.id + ":" + e.createdAt; }).join(",");
+    if (sig === dTocSig) return;
+    dTocSig = sig;
+    dToc.textContent = ""; dBar.textContent = "";
+    var lastY = null, years = {};
+    list.forEach(function(e){ years[new Date(e.createdAt).getFullYear()] = 1; });
+    var multi = Object.keys(years).length > 1;
+    list.forEach(function(e){
+      var d = new Date(e.createdAt), y = d.getFullYear(), md = (d.getMonth() + 1) + "月" + d.getDate() + "日";
+      if (y !== lastY) { var yl = document.createElement("li"); yl.className = "dyear"; yl.textContent = y + "年"; dToc.appendChild(yl); lastY = y; }
+      var li = document.createElement("li"); li.appendChild(dTocButton(e, md, true)); dToc.appendChild(li);
+      dBar.appendChild(dTocButton(e, (multi ? String(y).slice(2) + "年" : "") + md, false));
+    });
+    document.body.classList.toggle("has-dtoc", list.length > 0);
+    dBar.hidden = !list.length;
+    dActive = -2;
+  }
+  function dSpy(){
+    if (tab !== "diary") return;
+    var ids = [].map.call(dList.children, function(el){ return el.dataset.id; }), act = -1, mark = topH() + 48;
+    for (var i = 0; i < dList.children.length; i++) {
+      if (dList.children[i].getBoundingClientRect().top <= mark) act = i; else break;
+    }
+    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+      for (var j = dList.children.length - 1; j > act; j--) {
+        if (dList.children[j].getBoundingClientRect().top < window.innerHeight - 40) { act = j; break; }
+      }
+    }
+    if (act === dActive) return;
+    dActive = act;
+    var id = ids[act];
+    [dToc, dBar].forEach(function(box){
+      var bs = box.querySelectorAll(".toc-i");
+      for (var n = 0; n < bs.length; n++) bs[n].classList.toggle("on", bs[n].dataset.id === id);
+    });
+    var c = dToc.querySelector('.toc-i[data-id="' + id + '"]');
+    if (c && dCard.clientHeight) {
+      var top = c.offsetTop, bot = top + c.offsetHeight;
+      if (top < dCard.scrollTop + 30) dCard.scrollTop = Math.max(0, top - 30);
+      else if (bot > dCard.scrollTop + dCard.clientHeight - 20) dCard.scrollTop = bot - dCard.clientHeight + 20;
+    }
+    var chip = dBar.querySelector('.toc-i[data-id="' + id + '"]');
+    if (chip && dBar.clientWidth) {
+      var l = chip.offsetLeft, r = l + chip.offsetWidth;
+      if (l < dBar.scrollLeft + 14) dBar.scrollLeft = Math.max(0, l - 14);
+      else if (r > dBar.scrollLeft + dBar.clientWidth - 14) dBar.scrollLeft = r - dBar.clientWidth + 14;
+    }
+  }
+  function dJump(id){
+    var el = dEls[id];
+    if (!el) return;
+    var ta = el.querySelector(".dbody");
+    if (FINE) { ta.focus({ preventScroll:true }); var n = ta.value.length; try { ta.setSelectionRange(n, n); } catch(e){} }
+    window.scrollTo({ top:Math.max(0, el.getBoundingClientRect().top + window.scrollY - topH() - 14), behavior:REDUCE ? "auto" : "smooth" });
+    el.classList.add("flash");
+    setTimeout(function(){ el.classList.remove("flash"); }, 1600);
+  }
+  function dOnTocClick(e){
+    var b = e.target.closest && e.target.closest(".toc-i");
+    if (b) dJump(b.dataset.id);
+  }
+  dToc.addEventListener("click", dOnTocClick);
+  dBar.addEventListener("click", dOnTocClick);
+  [dToc, dBar].forEach(function(box){ box.addEventListener("mousedown", function(e){ e.preventDefault(); }); });
+
+  function newEntry(){
+    var list = dLive(), last = list[list.length - 1], now = Date.now(), id;
+    if (last && !last.text.trim() && !dTyping[last.id]) { id = last.id; last.createdAt = now; }   // reuse an unused empty one, stamped with now
+    else { id = "d" + now.toString(36) + Math.random().toString(36).slice(2, 6); entries[id] = { id:id, createdAt:now, text:"", updatedAt:now }; }
+    dTouch(id);
+    renderDiary();
+    var el = dEls[id];
+    if (!el) return;
+    var ta = el.querySelector(".dbody");
+    ta.focus({ preventScroll:true });
+    requestAnimationFrame(function(){
+      window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - topH() - 14));
+    });
+  }
+  function dRemove(id, restoreText){
+    var en = entries[id];
+    if (!en || en.deleted) return;
+    var keep = restoreText != null ? restoreText : en.text, created = en.createdAt;
+    clearTimeout(dTyping[id]); delete dTyping[id];
+    en.deleted = true;
+    dTouch(id); renderDiary();
+    if (keep.trim()) toast("刪咗一篇日記", "還原", function(){
+      entries[id] = { id:id, createdAt:created, text:keep, updatedAt:Date.now() };
+      dTouch(id); renderDiary();
+    });
+  }
+  dList.addEventListener("click", function(e){
+    var x = e.target.closest && e.target.closest(".x");
+    if (x) dRemove(x.closest(".dentry").dataset.id);
+  });
+  dList.addEventListener("focusin", function(e){
+    var ta = e.target;
+    if (!ta.classList || !ta.classList.contains("dbody")) return;
+    var id = ta.closest(".dentry").dataset.id;
+    if (entries[id]) dEditStart[id] = entries[id].text;
+  });
+  dList.addEventListener("input", function(e){
+    var ta = e.target;
+    if (!ta.classList || !ta.classList.contains("dbody")) return;
+    var id = ta.closest(".dentry").dataset.id, en = entries[id];
+    if (!en) return;
+    en.text = ta.value;
+    if (ta.scrollHeight > ta.clientHeight + 1) ta.style.height = ta.scrollHeight + "px";   // only grow while typing
+    clearTimeout(dTyping[id]);
+    dTyping[id] = setTimeout(function(){ delete dTyping[id]; if (entries[id] && !entries[id].deleted) dTouch(id); }, 900);
+    dStatus();
+  });
+  dList.addEventListener("focusout", function(e){
+    var ta = e.target;
+    if (!ta.classList || !ta.classList.contains("dbody")) return;
+    var id = ta.closest(".dentry").dataset.id, en = entries[id];
+    if (!en || en.deleted) return;
+    en.text = ta.value;
+    if (!ta.value.trim()) { dRemove(id, dEditStart[id] || ""); return; }      // an emptied entry goes away
+    if (dTyping[id]) { clearTimeout(dTyping[id]); delete dTyping[id]; dTouch(id); }
+    fitTa(ta);
+  });
+  window.addEventListener("resize", function(){
+    if (tab !== "diary") return;
+    [].forEach.call(dList.querySelectorAll(".dbody"), function(ta){ if (document.activeElement !== ta) fitTa(ta); });
+  });
+
+  /* =====================================================================
      sync settings
      ===================================================================== */
   var setModal = $("setModal"), ghOwner = $("ghOwner"), ghRepo = $("ghRepo"), ghToken = $("ghToken"), ghRes = $("ghRes");
@@ -1574,11 +1905,12 @@ button:disabled:active{transform:none}
   function closeSettings(){ setModal.hidden = true; }
   $("status").onclick = openSettings;
   $("tstatus").onclick = openSettings;
+  $("dstatus").onclick = openSettings;
   $("ghCancel").onclick = closeSettings;
   setModal.addEventListener("click", function(e){ if (e.target === setModal) closeSettings(); });
   $("ghOff").onclick = function(){
     gh.token = ""; writeJSON(GH_KEY, gh);
-    closeSettings(); idleStatus(); tStatus();
+    closeSettings(); idleStatus(); tStatus(); dStatus();
     toast("停咗同步 · 之後只存喺呢部機");
   };
   $("ghSave").onclick = function(){
@@ -1596,11 +1928,11 @@ button:disabled:active{transform:none}
     }).then(function(j){
       var changedTarget = gh.owner !== o || gh.repo !== r;
       gh = { owner:o, repo:r, token:t }; writeJSON(GH_KEY, gh);
-      if (changedTarget) { baseSha = null; tBaseSha = null; myShas = []; tShas = []; }
+      if (changedTarget) { baseSha = null; tBaseSha = null; dBaseSha = null; myShas = []; tShas = []; dShas = []; }
       ghRes.textContent = "連到喇" + (j && j.private === false ? "（留意：呢個 repo 係公開嘅，最好改做 private）" : "") + "。";
       ghRes.className = "mres ok";
       setTimeout(closeSettings, j && j.private === false ? 2500 : 700);
-      tErr = ""; loaded = false; tLoaded = false; idleStatus(); tStatus();
+      tErr = ""; dErr = ""; loaded = false; tLoaded = false; dLoaded = false; idleStatus(); tStatus(); dStatus();
       syncAll();
     }, function(e){
       ghRes.textContent = (e && e.msg) || "連唔到 GitHub，檢查吓網絡。"; ghRes.className = "mres bad";
@@ -1608,9 +1940,10 @@ button:disabled:active{transform:none}
   };
 
   function syncAll(){
-    if (!synced()) { idleStatus(); tStatus(); return; }
+    if (!synced()) { idleStatus(); tStatus(); dStatus(); return; }
     if (dirty && !conflict) { pullNotes().then(function(){ if (dirty && !conflict) save(); }); } else pullNotes();
     tPull();
+    dPull();
   }
 
   /* =====================================================================
@@ -1619,8 +1952,8 @@ button:disabled:active{transform:none}
   var TAB_KEY = "hk-notes-tab-v1";
   function readTab(){
     var h = (location.hash || "").slice(1);
-    if (h === "todo" || h === "notes") return h;
-    try { var t = localStorage.getItem(TAB_KEY); if (t === "todo" || t === "notes") return t; } catch(e){}
+    if (h === "todo" || h === "notes" || h === "diary") return h;
+    try { var t = localStorage.getItem(TAB_KEY); if (t === "todo" || t === "notes" || t === "diary") return t; } catch(e){}
     return "notes";
   }
   function showTab(t){
@@ -1630,8 +1963,10 @@ button:disabled:active{transform:none}
     document.body.dataset.tab = t;
     $("tabNotes").setAttribute("aria-selected", t === "notes" ? "true" : "false");
     $("tabTodo").setAttribute("aria-selected", t === "todo" ? "true" : "false");
+    $("tabDiary").setAttribute("aria-selected", t === "diary" ? "true" : "false");
     notesView.hidden = t !== "notes";
     todoView.hidden = t !== "todo";
+    diaryView.hidden = t !== "diary";
     setSelItem(null);
     try { localStorage.setItem(TAB_KEY, t); } catch(e){}
     if ((location.hash || "").slice(1) !== t) { try { history.replaceState(null, "", "#" + t); } catch(e){ location.hash = t; } }
@@ -1640,16 +1975,22 @@ button:disabled:active{transform:none}
       renderDecor();
       var y = scrollMem.notes;
       requestAnimationFrame(function(){ if (y == null) pageBottom(); else window.scrollTo(0, y); activeIdx = -2; spy(); });
-    } else {
+    } else if (t === "todo") {
       renderTodos();
       window.scrollTo(0, scrollMem.todo || 0);
+    } else {
+      renderDiary();
+      var yd = scrollMem.diary;
+      requestAnimationFrame(function(){ if (yd == null) pageBottom(); else window.scrollTo(0, yd); dActive = -2; dSpy(); });
     }
   }
   $("tabNotes").onclick = function(){ showTab("notes"); };
   $("tabTodo").onclick = function(){ showTab("todo"); };
+  $("tabDiary").onclick = function(){ showTab("diary"); };
+  $("dNew").onclick = newEntry;
   window.addEventListener("hashchange", function(){
     var h = (location.hash || "").slice(1);
-    if (h === "todo" || h === "notes") showTab(h);
+    if (h === "todo" || h === "notes" || h === "diary") showTab(h);
   });
 
   document.addEventListener("keydown", function(e){
@@ -1667,7 +2008,7 @@ button:disabled:active{transform:none}
   var pollTimer = null;
   function poll(){
     clearTimeout(pollTimer);
-    if (document.visibilityState === "visible" && synced()) { pullNotes(); if (!tSaving) tPull(); }
+    if (document.visibilityState === "visible" && synced()) { pullNotes(); if (!tSaving) tPull(); if (!dSaving) dPull(); }
     pollTimer = setTimeout(poll, 45000);
   }
   document.addEventListener("visibilitychange", function(){
@@ -1675,12 +2016,14 @@ button:disabled:active{transform:none}
       writeCache(); tcacheSoon();
       if (dirty && !conflict) { clearTimeout(saveTimer); save(); }
       if (tDirty()) { clearTimeout(tTimer); tSave(); }
-    } else { poll(); renderTodos(); }
+      dFlushTyping(); dWriteCache();
+      if (dDirty()) { clearTimeout(dTimer); dSave(); }
+    } else { poll(); renderTodos(); renderDiary(); }
   });
-  window.addEventListener("pagehide", function(){ writeCache(); writeJSON(TCACHE, { items:items, baseSha:tBaseSha, dirty:tDirty() }); });
+  window.addEventListener("pagehide", function(){ writeCache(); writeJSON(TCACHE, { items:items, baseSha:tBaseSha, dirty:tDirty() }); dFlushTyping(); dWriteCache(); });
   window.addEventListener("online", function(){ tOffline = false; syncAll(); });
 
-  idleStatus(); tStatus();
+  idleStatus(); tStatus(); dStatus();
   showTab(readTab());
   if (synced()) { syncAll(); pollTimer = setTimeout(poll, 45000); }
   else setTimeout(openSettings, 400);
