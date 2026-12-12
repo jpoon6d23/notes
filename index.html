@@ -46,9 +46,12 @@ button.status:active{transform:none}
 body:not([data-tab="notes"]) .notes-only{display:none!important}
 body:not([data-tab="todo"]) .todo-only{display:none!important}
 body:not([data-tab="diary"]) .diary-only{display:none!important}
+body:not([data-tab="book"]) .book-only{display:none!important}
+body:not([data-tab="notes"]):not([data-tab="book"]) .ed-only{display:none!important}
 @media (max-width:420px){
   header{gap:6px;padding:10px 12px}
-  .tabs button{padding:6px 10px}
+  .tabs button{padding:6px 8px}
+  #redoBtn{display:none}
   .tools{gap:4px}
   button.icon{padding:7px 7px}
 }
@@ -74,7 +77,7 @@ button:disabled:active{transform:none}
 .banner .row{display:flex;gap:8px;flex-wrap:wrap}
 
 /* ---------- notes ---------- */
-#notesView{display:block}
+#notesView,#bookView{display:block}
 .ed{display:block;position:relative;min-height:calc(100vh - var(--toph));outline:0;caret-color:var(--accent);
   font-size:17px;line-height:1.7;white-space:pre-wrap;overflow-wrap:break-word;
   padding:18px max(18px, calc((100% - 820px) / 2)) 35vh}
@@ -105,8 +108,10 @@ button:disabled:active{transform:none}
   .tocbar{display:none!important}
   body.has-toc[data-tab="notes"] #tocCard{display:block}
   body.has-toc[data-tab="notes"] #notesView{margin-right:250px}
+  body.has-btoc[data-tab="book"] #bCard{display:block}
+  body.has-btoc[data-tab="book"] #bookView{margin-right:250px}
 }
-@media (min-width:1420px){ body.has-toc[data-tab="notes"] #notesView{margin-right:0} }
+@media (min-width:1420px){ body.has-toc[data-tab="notes"] #notesView, body.has-btoc[data-tab="book"] #bookView{margin-right:0} }
 
 /* ---------- to-do matrix ---------- */
 #todoView{padding:16px max(16px, calc((100% - 1180px) / 2)) 48px}
@@ -281,11 +286,13 @@ button:disabled:active{transform:none}
     <button id="tabNotes" role="tab" type="button" aria-selected="true">筆記</button>
     <button id="tabTodo" role="tab" type="button" aria-selected="false">待辦</button>
     <button id="tabDiary" role="tab" type="button" aria-selected="false">日記</button>
+    <button id="tabBook" role="tab" type="button" aria-selected="false">書</button>
   </div>
   <button class="status notes-only" id="status" type="button" data-s="loading" title="同步設定"><i class="dot"></i><span id="statusText">載入中…</span></button>
   <button class="status todo-only" id="tstatus" type="button" data-s="loading" title="同步設定"><i class="dot"></i><span id="tstatusText">載入中…</span></button>
   <button class="status diary-only" id="dstatus" type="button" data-s="loading" title="同步設定"><i class="dot"></i><span id="dstatusText">載入中…</span></button>
-  <div class="tools notes-only">
+  <button class="status book-only" id="bstatus" type="button" data-s="loading" title="同步設定"><i class="dot"></i><span id="bstatusText">載入中…</span></button>
+  <div class="tools ed-only">
     <button id="undoBtn" class="icon" type="button" aria-label="還原（Ctrl+Z）" title="還原（Ctrl+Z）" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button id="redoBtn" class="icon" type="button" aria-label="重做（Ctrl+Y）" title="重做（Ctrl+Y）" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     <button id="hBtn" class="icon wl" type="button" aria-label="標題" title="標題"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></svg><span class="lbl">標題</span></button>
@@ -295,7 +302,7 @@ button:disabled:active{transform:none}
     <button id="dNew" class="primary" type="button">＋ 寫日記</button>
   </div>
 </header>
-<div class="banner" id="banner">
+<div class="banner notes-only" id="banner">
   <div id="bannerText"></div>
   <div class="row">
     <button id="keepBoth" class="primary" type="button">兩邊都留</button>
@@ -305,6 +312,15 @@ button:disabled:active{transform:none}
 </div>
 <nav class="tocbar notes-only" id="tocBar" aria-label="標題" hidden></nav>
 <nav class="tocbar diary-only" id="dBar" aria-label="日記日子" hidden></nav>
+<div class="banner book-only" id="bbanner">
+  <div id="bbannerText"></div>
+  <div class="row">
+    <button id="bKeep" class="primary" type="button">兩邊都留</button>
+    <button id="bRemote" type="button">用另一部機嘅</button>
+    <button id="bMine" type="button">用呢部機嘅</button>
+  </div>
+</div>
+<nav class="tocbar book-only" id="bBar" aria-label="標題" hidden></nav>
 </div>
 
 <main id="notesView">
@@ -313,7 +329,13 @@ button:disabled:active{transform:none}
 </main>
 <aside class="toccard" id="tocCard" aria-label="標題"><ul id="tocList"></ul></aside>
 
-<div class="vpanel notes-only" id="vPanel" data-s="idle" role="dialog" aria-label="錄音筆記" hidden>
+<main id="bookView" hidden>
+  <div class="ed empty" id="bed" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="書"
+       data-ph="寫低…"><div><br></div></div>
+</main>
+<aside class="toccard" id="bCard" aria-label="標題"><ul id="bList"></ul></aside>
+
+<div class="vpanel ed-only" id="vPanel" data-s="idle" role="dialog" aria-label="錄音筆記" hidden>
   <div class="vhead">
     <i class="vdot"></i><span class="vstate" id="vState">未開始</span><span class="vtime" id="vTime"></span>
     <select id="vLang" aria-label="講咩語言">
@@ -377,7 +399,7 @@ button:disabled:active{transform:none}
 <div class="modal" id="setModal" hidden>
   <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <h2 id="setTitle">同步設定</h2>
-    <p class="mnote">筆記同待辦會存喺你 GitHub 一個 private repo，每部機（電腦、iPhone）都要入一次。未設定嘅話，就只會存喺呢部機。</p>
+    <p class="mnote">筆記、待辦、日記同書都會存喺你 GitHub 一個 private repo，每部機（電腦、iPhone）都要入一次。未設定嘅話，就只會存喺呢部機。</p>
     <label>GitHub 帳戶<input id="ghOwner" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>Repo<input id="ghRepo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>Token<input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
@@ -505,22 +527,26 @@ button:disabled:active{transform:none}
   /* =====================================================================
      筆記 — stored as plain text; a heading is a line that starts with "# "
      ===================================================================== */
-  var ed = $("ed");
-  var notesView = $("notesView");
-  var statusEl = $("status"), statusText = $("statusText");
-  var banner = $("banner"), bannerText = $("bannerText");
-  try { document.execCommand("defaultParagraphSeparator", false, "div"); } catch(e){}
-  ed.setAttribute("data-ph", "寫低你諗到嘅嘢…\n\n撳上面個 H 掣" + (FINE ? "（或者 " + KEY_B + "）" : "") + "，嗰行就變標題。");
+  var LABELS = { loading:"載入中…", saved:"已同步", saving:"儲存中…", dirty:"未存",
+                 offline:"連唔到 · 照寫，連返會自動存", local:"只存喺呢部機 · 撳呢度設定同步", error:"出錯" };
+  var scrollMem = { notes:null, todo:0 };
+  function pageBottom(){ window.scrollTo(0, document.documentElement.scrollHeight); }
 
-  var CACHE_KEY = "hk-notes-cache-v1";
+  function makeDoc(o){
+  function active(){ return tab === o.tab; }
+  var ed = $(o.ed);
+  var statusEl = $(o.status), statusText = $(o.status + "Text");
+  var banner = $(o.banner), bannerText = $(o.banner + "Text");
+  try { document.execCommand("defaultParagraphSeparator", false, "div"); } catch(e){}
+  ed.setAttribute("data-ph", o.ph + "\n\n撳上面個 H 掣" + (FINE ? "（或者 " + KEY_B + "）" : "") + "，嗰行就變標題。");
+
+  var CACHE_KEY = o.cache;
   var LIMIT = 900 * 1024;
   var baseSha = null, dirty = false, saving = false, queued = false, conflict = null, loaded = false;
   var saveTimer = null, cacheTimer = null, retryMs = 2000, myShas = [];
   var val = "";
   var composing = false, lastSel = null;
 
-  var LABELS = { loading:"載入中…", saved:"已同步", saving:"儲存中…", dirty:"未存",
-                 offline:"連唔到 · 照寫，連返會自動存", local:"只存喺呢部機 · 撳呢度設定同步", error:"出錯" };
   function setStatus(s, msg){
     statusEl.dataset.s = s;
     statusText.textContent = msg || LABELS[s] || "";
@@ -697,7 +723,7 @@ button:disabled:active{transform:none}
   /* ---- undo / redo (this session) ---- */
   var hist = [], hi = -1, lastKind = "", lastRec = 0, pendingKind = "big";
   var undoBtn = $("undoBtn"), redoBtn = $("redoBtn"), hBtn = $("hBtn");
-  function updateBtns(){ undoBtn.disabled = !(hi > 0); redoBtn.disabled = !(hi < hist.length - 1); }
+  function updateBtns(){ if (!active()) return; undoBtn.disabled = !(hi > 0); redoBtn.disabled = !(hi < hist.length - 1); }
   function record(kind){
     var now = Date.now(), st = { t:val, sel:getSel() || lastSel };
     if (hi >= 0 && hist[hi].t === st.t) { hist[hi].sel = st.sel; return; }
@@ -730,13 +756,6 @@ button:disabled:active{transform:none}
   }
   function undo(refocus){ if (hi > 0) applyHist(hi - 1, refocus); }
   function redo(refocus){ if (hi < hist.length - 1) applyHist(hi + 1, refocus); }
-  var focusedAtPress = false;
-  [undoBtn, redoBtn, hBtn].forEach(function(b){
-    b.addEventListener("pointerdown", function(){ focusedAtPress = document.activeElement === ed; });
-    b.addEventListener("mousedown", function(e){ e.preventDefault(); });
-  });
-  undoBtn.onclick = function(){ undo(focusedAtPress); };
-  redoBtn.onclick = function(){ redo(focusedAtPress); };
 
   /* ---- local copy (this device) ---- */
   function writeCache(){ writeJSON(CACHE_KEY, { text:val, baseSha:baseSha, dirty:dirty }); }
@@ -883,13 +902,10 @@ button:disabled:active{transform:none}
     setSel(S);
     edited("big");
   }
-  hBtn.title = "標題（" + KEY_B + "）";
-  hBtn.setAttribute("aria-label", "標題（" + KEY_B + "）");
-  hBtn.onclick = function(){ toggleHeading(focusedAtPress); };
 
   /* ---- heading names: card on the right (wide) / chips under the toolbar (phone) ---- */
   var heads = [], tocSig = null, activeIdx = -2, decorQueued = false;
-  var tocList = $("tocList"), tocCard = $("tocCard"), tocBar = $("tocBar");
+  var tocList = $(o.tocList), tocCard = $(o.tocCard), tocBar = $(o.tocBar);
   function scheduleDecor(){
     if (decorQueued) return;
     decorQueued = true;
@@ -917,12 +933,12 @@ button:disabled:active{transform:none}
       tocBar.appendChild(tocButton(h, i));
     });
     var any = heads.length > 0;
-    document.body.classList.toggle("has-toc", any);
+    document.body.classList.toggle(o.tocClass, any);
     tocBar.hidden = !any;
     activeIdx = -2;
   }
   function spy(){
-    if (tab !== "notes") return;
+    if (!active()) return;
     var act = -1, k = ed.children;
     if (heads.length) {
       var mark = topH() + 48;
@@ -961,7 +977,7 @@ button:disabled:active{transform:none}
   window.addEventListener("scroll", function(){
     if (spyQueued) return;
     spyQueued = true;
-    requestAnimationFrame(function(){ spyQueued = false; spy(); dSpy(); });
+    requestAnimationFrame(function(){ spyQueued = false; spy(); });
   }, { passive:true });
   function jumpTo(h){
     var d = ed.children[h.i];
@@ -983,8 +999,6 @@ button:disabled:active{transform:none}
   [tocList, tocBar].forEach(function(box){ box.addEventListener("mousedown", function(e){ e.preventDefault(); }); });
 
   /* ---- applying the GitHub version ---- */
-  var scrollMem = { notes:null, todo:0 };
-  function pageBottom(){ window.scrollTo(0, document.documentElement.scrollHeight); }
   function setText(t){
     if (val === t) return;
     var focused = document.activeElement === ed, S = focused ? getSel() : null, n = ed.children.length;
@@ -995,8 +1009,8 @@ button:disabled:active{transform:none}
       var c = Math.min(S.ec, lineText(ed.children[l]).length);
       setSel(caret(l, c));
     }
-    if (tab === "notes") { if (wasEmpty && !focused) pageBottom(); else window.scrollTo(0, sy); }
-    else if (wasEmpty) scrollMem.notes = null;
+    if (active()) { if (wasEmpty && !focused) pageBottom(); else window.scrollTo(0, sy); }
+    else if (wasEmpty) scrollMem[o.tab] = null;
     record("big");
   }
   function handleRemote(r){
@@ -1016,7 +1030,7 @@ button:disabled:active{transform:none}
   }
   function pullNotes(){
     if (!synced() || saving || conflict) return Promise.resolve();
-    return getFile("notes.md").then(handleRemote, notesErr);
+    return getFile(o.file).then(handleRemote, notesErr);
   }
 
   /* ---- saving ---- */
@@ -1027,13 +1041,13 @@ button:disabled:active{transform:none}
     var text = val;
     if (byteSize(text) > LIMIT) { setStatus("error", "筆記太大（上限約 900 KB）· 刪啲舊嘢先"); return Promise.resolve(); }
     saving = true; setStatus("saving");
-    return putFile("notes.md", text, baseSha, "notes · " + DEVICE).then(function(sha){
+    return putFile(o.file, text, baseSha, o.msg + " · " + DEVICE).then(function(sha){
       baseSha = sha; remember(myShas, sha); retryMs = 2000; loaded = true;
       if (val === text) { dirty = false; setStatus("saved"); } else { setStatus("dirty"); scheduleSave(800); }
       writeCache();
     }, function(e){
       if (e && e.code === "conflict") {
-        return getFile("notes.md").then(function(r){
+        return getFile(o.file).then(function(r){
           if (!r.exists) { baseSha = null; scheduleSave(300); return; }
           if (r.text === val) { baseSha = r.sha; dirty = false; writeCache(); setStatus("saved"); return; }
           showConflict(r);
@@ -1050,7 +1064,7 @@ button:disabled:active{transform:none}
   function showConflict(r){
     conflict = r;
     clearTimeout(saveTimer);
-    bannerText.textContent = "筆記：另一部機改過，呢部機又有未存嘅改動。點處理？";
+    bannerText.textContent = o.name + "：另一部機改過，呢部機又有未存嘅改動。點處理？";
     banner.classList.add("show");
     setStatus("dirty", "有衝突 · 揀一個");
   }
@@ -1063,7 +1077,7 @@ button:disabled:active{transform:none}
     writeCache();
     if (dirty) scheduleSave(100); else setStatus("saved");
   }
-  $("keepBoth").onclick = function(){
+  $(o.keep).onclick = function(){
     var remote = (conflict && typeof conflict.text === "string") ? conflict.text : "";
     var have = {};
     remote.split("\n").forEach(function(l){ var k = l.trim(); if (k) have[k] = 1; });
@@ -1074,8 +1088,58 @@ button:disabled:active{transform:none}
     resolve(merged, merged !== remote);
     toast("兩邊都留咗");
   };
-  $("useRemote").onclick = function(){ resolve((conflict && typeof conflict.text === "string") ? conflict.text : "", false); };
-  $("useMine").onclick = function(){ resolve(null, true); };
+  $(o.remote).onclick = function(){ resolve((conflict && typeof conflict.text === "string") ? conflict.text : "", false); };
+  $(o.mine).onclick = function(){ resolve(null, true); };
+
+
+  function appendBlock(title, bodyLines){
+    var base = val.replace(/\s+$/, "");
+    renderAll(base + (base ? "\n\n" : "") + ["# " + title].concat(bodyLines).join("\n"));
+    edited("big");
+    requestAnimationFrame(function(){
+      pageBottom();
+      var hs = ed.querySelectorAll(":scope > .h"), d = hs[hs.length - 1];
+      if (d) { d.classList.add("flash"); setTimeout(function(){ d.classList.remove("flash"); }, 1600); }
+    });
+    toast("加咗去" + o.name + "最底", "還原", function(){ undo(false); });
+  }
+  return {
+    ed: ed,
+    show: function(){
+      renderDecor(); updateBtns();
+      var y = scrollMem[o.tab];
+      requestAnimationFrame(function(){ if (y == null) pageBottom(); else window.scrollTo(0, y); activeIdx = -2; spy(); });
+    },
+    undo: undo, redo: redo, toggleHeading: toggleHeading, appendBlock: appendBlock,
+    saveNow: function(){ clearTimeout(saveTimer); save(); },
+    pull: pullNotes,
+    sync: function(){ if (dirty && !conflict) { pullNotes().then(function(){ if (dirty && !conflict) save(); }); } else pullNotes(); },
+    flush: function(){ writeCache(); if (dirty && !conflict) { clearTimeout(saveTimer); save(); } },
+    writeCache: writeCache,
+    idleStatus: idleStatus,
+    resetTarget: function(){ baseSha = null; myShas = []; },
+    restart: function(){ loaded = false; idleStatus(); }
+  };
+  }
+
+  var notesDoc = makeDoc({ tab:"notes", name:"筆記", ed:"ed", status:"status", banner:"banner", keep:"keepBoth", remote:"useRemote", mine:"useMine",
+    tocList:"tocList", tocCard:"tocCard", tocBar:"tocBar", tocClass:"has-toc", file:"notes.md", msg:"notes", cache:"hk-notes-cache-v1", ph:"寫低你諗到嘅嘢…" });
+  var bookDoc = makeDoc({ tab:"book", name:"書", ed:"bed", status:"bstatus", banner:"bbanner", keep:"bKeep", remote:"bRemote", mine:"bMine",
+    tocList:"bList", tocCard:"bCard", tocBar:"bBar", tocClass:"has-btoc", file:"book.md", msg:"book", cache:"hk-book-cache-v1", ph:"寫低…" });
+  function cur(){ return tab === "book" ? bookDoc : notesDoc; }
+  function edTab(){ return tab === "notes" || tab === "book"; }
+
+  /* shared toolbar: acts on whichever of 筆記 / 書 is open */
+  var undoBtn = $("undoBtn"), redoBtn = $("redoBtn"), hBtn = $("hBtn"), focusedAtPress = false;
+  [undoBtn, redoBtn, hBtn].forEach(function(b){
+    b.addEventListener("pointerdown", function(){ focusedAtPress = document.activeElement === cur().ed; });
+    b.addEventListener("mousedown", function(e){ e.preventDefault(); });
+  });
+  undoBtn.onclick = function(){ cur().undo(focusedAtPress); };
+  redoBtn.onclick = function(){ cur().redo(focusedAtPress); };
+  hBtn.title = "標題（" + KEY_B + "）";
+  hBtn.setAttribute("aria-label", "標題（" + KEY_B + "）");
+  hBtn.onclick = function(){ cur().toggleHeading(focusedAtPress); };
 
   /* =====================================================================
      錄音 → 加去筆記最底 (原文；香港冇總結)
@@ -1175,23 +1239,12 @@ button:disabled:active{transform:none}
   vRec.onclick = function(){ if (dState === "idle") startRec(); else stopRec(); };
   $("vClose").onclick = closePanel;
   $("vClear").onclick = function(){ vText.value = ""; vPartial.textContent = ""; vMsg.textContent = ""; saveDraft(); renderPanel(); vText.focus(); };
-  function appendBlock(title, bodyLines){
-    var base = val.replace(/\s+$/, "");
-    renderAll(base + (base ? "\n\n" : "") + ["# " + title].concat(bodyLines).join("\n"));
-    edited("big");
-    requestAnimationFrame(function(){
-      pageBottom();
-      var hs = ed.querySelectorAll(":scope > .h"), d = hs[hs.length - 1];
-      if (d) { d.classList.add("flash"); setTimeout(function(){ d.classList.remove("flash"); }, 1600); }
-    });
-    toast("加咗去筆記最底", "還原", function(){ undo(false); });
-  }
   vDone.onclick = function(){
     var go = function(){
       var raw = (vText.value + (vPartial.textContent ? " " + vPartial.textContent : "")).trim();
       if (!raw) { vMsg.textContent = "未有內容。"; return; }
       var lines = raw.split(/\n+/).map(function(l){ return l.replace(/\s+/g, " ").trim().replace(/^#+\s*/, ""); }).filter(Boolean);
-      appendBlock("錄音 " + stamp(new Date()), lines);
+      cur().appendBlock("錄音 " + stamp(new Date()), lines);
       vText.value = ""; vPartial.textContent = ""; saveDraft(); closePanel();
     };
     if (dState !== "idle" && rec) { wantRec = false; var done = false; var fin = function(){ if (!done) { done = true; go(); } };
@@ -1824,6 +1877,7 @@ button:disabled:active{transform:none}
     var b = e.target.closest && e.target.closest(".toc-i");
     if (b) dJump(b.dataset.id);
   }
+  window.addEventListener("scroll", function(){ requestAnimationFrame(dSpy); }, { passive:true });
   dToc.addEventListener("click", dOnTocClick);
   dBar.addEventListener("click", dOnTocClick);
   [dToc, dBar].forEach(function(box){ box.addEventListener("mousedown", function(e){ e.preventDefault(); }); });
@@ -1904,13 +1958,14 @@ button:disabled:active{transform:none}
   }
   function closeSettings(){ setModal.hidden = true; }
   $("status").onclick = openSettings;
+  $("bstatus").onclick = openSettings;
   $("tstatus").onclick = openSettings;
   $("dstatus").onclick = openSettings;
   $("ghCancel").onclick = closeSettings;
   setModal.addEventListener("click", function(e){ if (e.target === setModal) closeSettings(); });
   $("ghOff").onclick = function(){
     gh.token = ""; writeJSON(GH_KEY, gh);
-    closeSettings(); idleStatus(); tStatus(); dStatus();
+    closeSettings(); notesDoc.idleStatus(); bookDoc.idleStatus(); tStatus(); dStatus();
     toast("停咗同步 · 之後只存喺呢部機");
   };
   $("ghSave").onclick = function(){
@@ -1928,11 +1983,11 @@ button:disabled:active{transform:none}
     }).then(function(j){
       var changedTarget = gh.owner !== o || gh.repo !== r;
       gh = { owner:o, repo:r, token:t }; writeJSON(GH_KEY, gh);
-      if (changedTarget) { baseSha = null; tBaseSha = null; dBaseSha = null; myShas = []; tShas = []; dShas = []; }
+      if (changedTarget) { notesDoc.resetTarget(); bookDoc.resetTarget(); tBaseSha = null; dBaseSha = null; tShas = []; dShas = []; }
       ghRes.textContent = "連到喇" + (j && j.private === false ? "（留意：呢個 repo 係公開嘅，最好改做 private）" : "") + "。";
       ghRes.className = "mres ok";
       setTimeout(closeSettings, j && j.private === false ? 2500 : 700);
-      tErr = ""; dErr = ""; loaded = false; tLoaded = false; dLoaded = false; idleStatus(); tStatus(); dStatus();
+      tErr = ""; dErr = ""; tLoaded = false; dLoaded = false; notesDoc.restart(); bookDoc.restart(); tStatus(); dStatus();
       syncAll();
     }, function(e){
       ghRes.textContent = (e && e.msg) || "連唔到 GitHub，檢查吓網絡。"; ghRes.className = "mres bad";
@@ -1940,8 +1995,8 @@ button:disabled:active{transform:none}
   };
 
   function syncAll(){
-    if (!synced()) { idleStatus(); tStatus(); dStatus(); return; }
-    if (dirty && !conflict) { pullNotes().then(function(){ if (dirty && !conflict) save(); }); } else pullNotes();
+    if (!synced()) { notesDoc.idleStatus(); bookDoc.idleStatus(); tStatus(); dStatus(); return; }
+    notesDoc.sync(); bookDoc.sync();
     tPull();
     dPull();
   }
@@ -1952,8 +2007,8 @@ button:disabled:active{transform:none}
   var TAB_KEY = "hk-notes-tab-v1";
   function readTab(){
     var h = (location.hash || "").slice(1);
-    if (h === "todo" || h === "notes" || h === "diary") return h;
-    try { var t = localStorage.getItem(TAB_KEY); if (t === "todo" || t === "notes" || t === "diary") return t; } catch(e){}
+    if (h === "todo" || h === "notes" || h === "diary" || h === "book") return h;
+    try { var t = localStorage.getItem(TAB_KEY); if (t === "todo" || t === "notes" || t === "diary" || t === "book") return t; } catch(e){}
     return "notes";
   }
   function showTab(t){
@@ -1964,17 +2019,17 @@ button:disabled:active{transform:none}
     $("tabNotes").setAttribute("aria-selected", t === "notes" ? "true" : "false");
     $("tabTodo").setAttribute("aria-selected", t === "todo" ? "true" : "false");
     $("tabDiary").setAttribute("aria-selected", t === "diary" ? "true" : "false");
-    notesView.hidden = t !== "notes";
+    $("tabBook").setAttribute("aria-selected", t === "book" ? "true" : "false");
+    $("notesView").hidden = t !== "notes";
+    $("bookView").hidden = t !== "book";
     todoView.hidden = t !== "todo";
     diaryView.hidden = t !== "diary";
     setSelItem(null);
     try { localStorage.setItem(TAB_KEY, t); } catch(e){}
     if ((location.hash || "").slice(1) !== t) { try { history.replaceState(null, "", "#" + t); } catch(e){ location.hash = t; } }
     measureTop();
-    if (t === "notes") {
-      renderDecor();
-      var y = scrollMem.notes;
-      requestAnimationFrame(function(){ if (y == null) pageBottom(); else window.scrollTo(0, y); activeIdx = -2; spy(); });
+    if (t === "notes" || t === "book") {
+      cur().show();
     } else if (t === "todo") {
       renderTodos();
       window.scrollTo(0, scrollMem.todo || 0);
@@ -1987,43 +2042,43 @@ button:disabled:active{transform:none}
   $("tabNotes").onclick = function(){ showTab("notes"); };
   $("tabTodo").onclick = function(){ showTab("todo"); };
   $("tabDiary").onclick = function(){ showTab("diary"); };
+  $("tabBook").onclick = function(){ showTab("book"); };
   $("dNew").onclick = newEntry;
   window.addEventListener("hashchange", function(){
     var h = (location.hash || "").slice(1);
-    if (h === "todo" || h === "notes" || h === "diary") showTab(h);
+    if (h === "todo" || h === "notes" || h === "diary" || h === "book") showTab(h);
   });
 
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape" && !setModal.hidden) { closeSettings(); return; }
-    if (tab !== "notes" || e.target === vText || !setModal.hidden) return;
-    var mod = e.metaKey || e.ctrlKey, k = e.key;
+    if (!edTab() || e.target === vText || !setModal.hidden) return;
+    var mod = e.metaKey || e.ctrlKey, k = e.key, D = cur();
     if (!mod || e.altKey) return;
-    if (k === "s" || k === "S") { e.preventDefault(); clearTimeout(saveTimer); save(); }
-    else if (!e.shiftKey && (k === "b" || k === "B")) { e.preventDefault(); toggleHeading(document.activeElement === ed); }
-    else if (k === "z" || k === "Z") { e.preventDefault(); if (e.shiftKey) redo(true); else undo(true); }
-    else if (!e.shiftKey && (k === "y" || k === "Y")) { e.preventDefault(); redo(true); }
-    else if (document.activeElement === ed && (k === "i" || k === "I" || k === "u" || k === "U")) e.preventDefault();
+    if (k === "s" || k === "S") { e.preventDefault(); D.saveNow(); }
+    else if (!e.shiftKey && (k === "b" || k === "B")) { e.preventDefault(); D.toggleHeading(document.activeElement === D.ed); }
+    else if (k === "z" || k === "Z") { e.preventDefault(); if (e.shiftKey) D.redo(true); else D.undo(true); }
+    else if (!e.shiftKey && (k === "y" || k === "Y")) { e.preventDefault(); D.redo(true); }
+    else if (document.activeElement === D.ed && (k === "i" || k === "I" || k === "u" || k === "U")) e.preventDefault();
   });
 
   var pollTimer = null;
   function poll(){
     clearTimeout(pollTimer);
-    if (document.visibilityState === "visible" && synced()) { pullNotes(); if (!tSaving) tPull(); if (!dSaving) dPull(); }
+    if (document.visibilityState === "visible" && synced()) { notesDoc.pull(); bookDoc.pull(); if (!tSaving) tPull(); if (!dSaving) dPull(); }
     pollTimer = setTimeout(poll, 45000);
   }
   document.addEventListener("visibilitychange", function(){
     if (document.visibilityState === "hidden") {
-      writeCache(); tcacheSoon();
-      if (dirty && !conflict) { clearTimeout(saveTimer); save(); }
+      notesDoc.flush(); bookDoc.flush(); tcacheSoon();
       if (tDirty()) { clearTimeout(tTimer); tSave(); }
       dFlushTyping(); dWriteCache();
       if (dDirty()) { clearTimeout(dTimer); dSave(); }
     } else { poll(); renderTodos(); renderDiary(); }
   });
-  window.addEventListener("pagehide", function(){ writeCache(); writeJSON(TCACHE, { items:items, baseSha:tBaseSha, dirty:tDirty() }); dFlushTyping(); dWriteCache(); });
+  window.addEventListener("pagehide", function(){ notesDoc.writeCache(); bookDoc.writeCache(); writeJSON(TCACHE, { items:items, baseSha:tBaseSha, dirty:tDirty() }); dFlushTyping(); dWriteCache(); });
   window.addEventListener("online", function(){ tOffline = false; syncAll(); });
 
-  idleStatus(); tStatus(); dStatus();
+  notesDoc.idleStatus(); bookDoc.idleStatus(); tStatus(); dStatus();
   showTab(readTab());
   if (synced()) { syncAll(); pollTimer = setTimeout(poll, 45000); }
   else setTimeout(openSettings, 400);
