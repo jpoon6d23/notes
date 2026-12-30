@@ -427,6 +427,7 @@ button:disabled:active{transform:none}
 <script>
 (function(){
   "use strict";
+  try { history.scrollRestoration = "manual"; } catch(e){}
   function $(id){ return document.getElementById(id); }
   var root = document.documentElement;
   var ua = navigator.userAgent;
@@ -571,11 +572,13 @@ button:disabled:active{transform:none}
     return out.join("\n");
   }
   function renderLines(L){
+    var sy = window.scrollY;
     var frag = document.createDocumentFragment();
     for (var i = 0; i < L.length; i++) frag.appendChild(lineEl(L[i]));
     if (!L.length) frag.appendChild(lineEl({ h:false, t:"" }));
     ed.textContent = "";
     ed.appendChild(frag);
+    if (window.scrollY !== sy) window.scrollTo(0, sy);
     val = serialize();
     ed.classList.toggle("empty", val === "");
     scheduleDecor();
@@ -628,16 +631,30 @@ button:disabled:active{transform:none}
   }
   function caret(l, c){ return { sl:l, sc:c, el:l, ec:c }; }
   function collapsed(S){ return S && S.sl === S.el && S.sc === S.ec; }
-  function revealLine(l, force){
-    var d = ed.children[l];
-    if (!d) return;
-    var r = d.getBoundingClientRect(), vv = window.visualViewport;
-    var vTop = vv ? vv.offsetTop : 0, vh = vv ? vv.height : window.innerHeight, top = topH();
-    if (force || r.bottom > vTop + vh - 24 || r.top < vTop + top + 8) {
-      if (force) window.scrollTo(0, Math.max(0, window.scrollY + r.top - vTop - vh * 0.35));
-      else if (r.bottom > vTop + vh - 24) window.scrollBy(0, r.bottom - (vTop + vh - 24) + 40);
-      else window.scrollBy(0, r.top - (vTop + top + 8));
+  function caretBox(l){                         // where the caret is on screen (one text line tall)
+    var s = window.getSelection(), rc = null;
+    if (s && s.rangeCount && ed.contains(s.getRangeAt(0).endContainer)) {
+      var r = s.getRangeAt(0).cloneRange(); r.collapse(false);
+      rc = r.getBoundingClientRect();
+      if (!rc || !rc.height) { var rs = r.getClientRects(); rc = rs.length ? rs[rs.length - 1] : null; }
+      if (rc && !rc.height) rc = null;
     }
+    if (rc) return { top:rc.top, bottom:rc.bottom };
+    var d = ed.children[l];
+    if (!d) return null;
+    var dr = d.getBoundingClientRect(), lh = parseFloat(getComputedStyle(d).lineHeight) || 29, S = getSel();
+    var atEnd = S && S.el === l && S.ec >= lineText(d).length;
+    return atEnd ? { top:dr.bottom - lh, bottom:dr.bottom } : { top:dr.top, bottom:dr.top + lh };
+  }
+  function revealLine(l, force){
+    var rc = caretBox(l);
+    if (!rc) return;
+    var vv = window.visualViewport;
+    var vTop = vv ? vv.offsetTop : 0, vh = vv ? vv.height : window.innerHeight;
+    var upper = Math.max(vTop, topH()) + 8, lower = vTop + vh - 32;
+    if (force) { window.scrollBy(0, rc.top - (vTop + vh * 0.35)); return; }
+    if (rc.bottom > lower) window.scrollBy(0, rc.bottom - lower);
+    else if (rc.top < upper) window.scrollBy(0, rc.top - upper);
   }
   document.addEventListener("selectionchange", function(){
     if (composing) return;
@@ -662,31 +679,31 @@ button:disabled:active{transform:none}
     }
     return len > 0 || br;
   }
-  function extract(mA, mB){
+  function extract(mA, mB, nodes){
     var lines = [], need = true, pos = {};
     function push(h){ lines.push({ h:h, t:"" }); need = false; }
-    function walk(node, h){
-      for (var c = node.firstChild; c; c = c.nextSibling) {
-        if (c === mA || c === mB) {
-          if (need) push(h);
-          pos[c === mA ? "a" : "b"] = { l:lines.length - 1, c:lines[lines.length - 1].t.length };
-          continue;
+    function visit(c, parent, h){
+      if (c === mA || c === mB) {
+        if (need) push(h);
+        pos[c === mA ? "a" : "b"] = { l:lines.length - 1, c:lines[lines.length - 1].t.length };
+        return;
+      }
+      if (c.nodeType === 3) {
+        var parts = c.data.replace(/\u00a0/g, " ").split("\n");
+        for (var i = 0; i < parts.length; i++) {
+          if (i > 0) { if (need) push(h); need = true; }
+          if (parts[i]) { if (need) push(h); lines[lines.length - 1].t += parts[i]; }
         }
-        if (c.nodeType === 3) {
-          var parts = c.data.replace(/ /g, " ").split("\n");
-          for (var i = 0; i < parts.length; i++) {
-            if (i > 0) { if (need) push(h); need = true; }
-            if (parts[i]) { if (need) push(h); lines[lines.length - 1].t += parts[i]; }
-          }
-        } else if (c.nodeType === 1) {
-          if (c.nodeName === "BR") { if (need) push(h); need = true; }
-          else if (BLOCK.test(c.nodeName)) { need = true; walk(c, h || (node === ed && c.classList.contains("h"))); need = true; }
-          else walk(c, h);
-        }
+      } else if (c.nodeType === 1) {
+        if (c.nodeName === "BR") { if (need) push(h); need = true; }
+        else if (BLOCK.test(c.nodeName)) { need = true; walk(c, h || (parent === ed && c.classList.contains("h"))); need = true; }
+        else walk(c, h);
       }
     }
-    walk(ed, false);
-    if (!lines.length) push(false);
+    function walk(node, h){ for (var c = node.firstChild; c; c = c.nextSibling) visit(c, node, h); }
+    if (nodes) { for (var q = 0; q < nodes.length; q++) visit(nodes[q], ed, false); }
+    else walk(ed, false);
+    if (!lines.length && !nodes) push(false);
     return { lines:lines, a:pos.a, b:pos.b };
   }
   function normalize(){
@@ -707,7 +724,16 @@ button:disabled:active{transform:none}
         } catch(x){ mA = mB = null; }
       }
     }
-    var ex = extract(mA, mB), L = ex.lines;
+    // the lines around the caret now hold the markers, so they count as broken too
+    var kids = ed.childNodes, i0 = -1, i1 = -1;
+    for (var q = 0; q < kids.length; q++) {
+      var nd = kids[q];
+      var broken = !lineOk(nd) || (!isH(nd) && nd.firstChild.nodeType === 3 && AUTO_H.test(nd.firstChild.data));
+      if (broken) { if (i0 < 0) i0 = q; i1 = q; }
+    }
+    if (i0 < 0) { i0 = 0; i1 = kids.length - 1; }
+    var nodes = Array.prototype.slice.call(kids, i0, i1 + 1);
+    var ex = extract(mA, mB, nodes), L = ex.lines;
     for (var j = 0; j < L.length; j++) {
       if (L[j].h) continue;
       var m = AUTO_H.exec(L[j].t);
@@ -715,8 +741,17 @@ button:disabled:active{transform:none}
       L[j].h = true; L[j].t = L[j].t.slice(m[0].length);
       [ex.a, ex.b].forEach(function(p){ if (p && p.l === j) p.c = Math.max(0, p.c - m[0].length); });
     }
-    renderLines(L);
-    if (ex.a && ex.b) setSel({ sl:ex.a.l, sc:ex.a.c, el:ex.b.l, ec:ex.b.c });
+    var sy = window.scrollY, frag = document.createDocumentFragment();
+    for (var f = 0; f < L.length; f++) frag.appendChild(lineEl(L[f]));
+    var after = nodes.length ? nodes[nodes.length - 1].nextSibling : null;
+    nodes.forEach(function(nd){ if (nd.parentNode === ed) ed.removeChild(nd); });
+    ed.insertBefore(frag, after);
+    if (!ed.children.length) ed.appendChild(lineEl({ h:false, t:"" }));
+    if (window.scrollY !== sy) window.scrollTo(0, sy);
+    val = serialize();
+    ed.classList.toggle("empty", val === "");
+    scheduleDecor();
+    if (ex.a && ex.b) setSel({ sl:i0 + ex.a.l, sc:ex.a.c, el:i0 + ex.b.l, ec:ex.b.c });
     return true;
   }
 
@@ -815,6 +850,7 @@ button:disabled:active{transform:none}
     ed.removeChild(cur);
     setSel(caret(i - 1, pt.length));
     edited("del");
+    revealLine(i - 1);
   }
   ed.addEventListener("beforeinput", function(e){
     var t = e.inputType || "";
@@ -1009,7 +1045,7 @@ button:disabled:active{transform:none}
       var c = Math.min(S.ec, lineText(ed.children[l]).length);
       setSel(caret(l, c));
     }
-    if (active()) { if (wasEmpty && !focused) pageBottom(); else window.scrollTo(0, sy); }
+    if (active()) window.scrollTo(0, wasEmpty && !focused ? 0 : sy);
     else if (wasEmpty) scrollMem[o.tab] = null;
     record("big");
   }
@@ -1108,7 +1144,7 @@ button:disabled:active{transform:none}
     show: function(){
       renderDecor(); updateBtns();
       var y = scrollMem[o.tab];
-      requestAnimationFrame(function(){ if (y == null) pageBottom(); else window.scrollTo(0, y); activeIdx = -2; spy(); });
+      requestAnimationFrame(function(){ window.scrollTo(0, y == null ? 0 : y); activeIdx = -2; spy(); });
     },
     undo: undo, redo: redo, toggleHeading: toggleHeading, appendBlock: appendBlock,
     saveNow: function(){ clearTimeout(saveTimer); save(); },
@@ -2036,7 +2072,7 @@ button:disabled:active{transform:none}
     } else {
       renderDiary();
       var yd = scrollMem.diary;
-      requestAnimationFrame(function(){ if (yd == null) pageBottom(); else window.scrollTo(0, yd); dActive = -2; dSpy(); });
+      requestAnimationFrame(function(){ window.scrollTo(0, yd == null ? 0 : yd); dActive = -2; dSpy(); });
     }
   }
   $("tabNotes").onclick = function(){ showTab("notes"); };
