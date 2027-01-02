@@ -410,6 +410,7 @@ button:disabled:active{transform:none}
       <button id="ghCancel" type="button">取消</button>
       <button id="ghSave" class="primary" type="button">連線</button>
     </div>
+    <p class="mnote" id="appVer">版本 2027-01-02</p>
     <details class="mhelp">
       <summary>點樣整 token</summary>
       <ol>
@@ -2103,7 +2104,20 @@ button:disabled:active{transform:none}
     if (document.visibilityState === "visible" && synced()) { notesDoc.pull(); bookDoc.pull(); if (!tSaving) tPull(); if (!dSaving) dPull(); }
     pollTimer = setTimeout(poll, 45000);
   }
+  /* coming back after a while counts as a fresh open: start at the top */
+  var hiddenAt = 0, AWAY_MS = 60000;
+  function freshStart(){
+    var a = document.activeElement;
+    if (a && a !== document.body && a.blur) a.blur();
+    scrollMem = { notes:null, todo:0 };
+    window.scrollTo(0, 0);
+    requestAnimationFrame(function(){ window.scrollTo(0, 0); nudgeSpies(); });
+  }
+  function nudgeSpies(){ try { window.dispatchEvent(new Event("scroll")); } catch(e){} }
+  window.addEventListener("pageshow", function(e){ if (e.persisted) freshStart(); });
   document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible" && hiddenAt && Date.now() - hiddenAt > AWAY_MS) freshStart();
+    if (document.visibilityState === "hidden") hiddenAt = Date.now();
     if (document.visibilityState === "hidden") {
       notesDoc.flush(); bookDoc.flush(); tcacheSoon();
       if (tDirty()) { clearTimeout(tTimer); tSave(); }
